@@ -37,6 +37,9 @@ ADMIN_KEY=your_admin_key
 # SAFETY_WEBHOOK_URL=https://hooks.slack.com/services/...
 # The website's address, used for the link in that ping (defaults to the first CORS_ORIGINS entry).
 # APP_URL=https://swiftride-red.vercel.app
+# Load the face models at start-up. Only on a server with at least 1 GB of memory: the face
+# check needs about 610 MB, so a 512 MB plan (Render free or Starter) crashes. See deploy/oracle.
+# FACE_WARM_ON_START=true
 ```
 
 The website reads its contact details for the Help, Terms and Privacy pages from its own settings (Vercel → Environment Variables). Until they're set, the pages show a highlighted "[To be added]":
