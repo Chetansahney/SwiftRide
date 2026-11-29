@@ -171,7 +171,7 @@ export default function FaceCapture({ steps = ['straight', 'left', 'right'], onD
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
                     <div className="h-[62%] w-[62%] rounded-[50%] border-4 border-volt/80" />
                 </div>
-                <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink/80 px-4 py-2 text-white">
+                <div className="absolute bottom-3 left-1/2 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-ink/80 px-4 py-2 text-white">
                     <span className="text-sm font-medium">{t('verify.hold')}</span>
                     <strong className="font-display text-xl text-volt">{count}</strong>
                 </div>

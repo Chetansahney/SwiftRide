@@ -11,7 +11,7 @@ export default function NumberPlate({ plate, size = 'md' }) {
     const big = size === 'lg';
     return (
         <span
-            className={`inline-block rounded-md border-2 border-ink bg-plate font-display font-bold tracking-wide text-ink ${big ? 'px-2.5 py-1 text-lg' : 'px-2 py-0.5 text-[15px]'}`}
+            className={`inline-block whitespace-nowrap rounded-md border-2 border-ink bg-plate font-display font-bold tracking-wide text-ink ${big ? 'px-2 py-1 text-base min-[360px]:px-2.5 min-[360px]:text-lg' : 'px-2 py-0.5 text-[15px]'}`}
         >
             {formatPlate(plate)}
         </span>

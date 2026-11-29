@@ -5,6 +5,7 @@ import NumberPlate from './ui/NumberPlate';
 import WomanIcon from './ui/WomanIcon';
 import FareLockedBanner from './safety/FareLockedBanner';
 import CancelRideButton from './CancelRideButton';
+import SheetFooter from './ui/SheetFooter';
 import { useLanguage } from '../i18n/LanguageContext';
 import { FREE_WAIT_MIN, WAIT_PER_MIN, formatFare, shortPlace, telLink, vehicleMeta } from '../lib/config';
 import { currentPosition, riderPost } from '../lib/api';
@@ -44,8 +45,8 @@ const WaitingForDriver = ({ ride, otp, setWaitingForDriver, onShare, onReport, o
             <button
                 type="button"
                 onClick={() => setWaitingForDriver(false)}
-                aria-label="Minimise"
-                className="mx-auto flex h-6 w-16 items-center justify-center"
+                aria-label={t('common.minimise')}
+                className="mx-auto -mt-1 flex h-10 w-20 items-center justify-center"
             >
                 <span className="sheet-handle" aria-hidden="true" />
             </button>
@@ -93,7 +94,7 @@ const WaitingForDriver = ({ ride, otp, setWaitingForDriver, onShare, onReport, o
                         <span className="truncate text-[13px] text-muted">{vehicleLabel}</span>
                     </div>
                 </div>
-                <div className="flex items-center gap-3 rounded-xl bg-paper p-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-paper p-2">
                     <VehicleArt art={meta.art} width={76} />
                     <NumberPlate plate={vehicle.plate} size="lg" />
                 </div>
@@ -164,28 +165,30 @@ const WaitingForDriver = ({ ride, otp, setWaitingForDriver, onShare, onReport, o
                 </div>
             </div>
 
-            <div className={`grid gap-2 ${captain?.phone ? 'grid-cols-4' : 'grid-cols-3'}`}>
-                {captain?.phone ? (
-                    <a href={telLink(captain.phone)} className="flex h-16 flex-col items-center justify-center gap-1 rounded-[14px] bg-ink text-xs font-semibold text-white">
-                        <Phone size={18} className="text-volt" aria-hidden="true" />
-                        {t('ride.call')}
-                    </a>
-                ) : null}
-                <button type="button" onClick={onShare} className="flex h-16 flex-col items-center justify-center gap-1 rounded-[14px] bg-paper text-xs font-semibold">
-                    <Share2 size={18} aria-hidden="true" />
-                    {t('ride.share')}
-                </button>
-                <button type="button" onClick={onReport} className="flex h-16 flex-col items-center justify-center gap-1 rounded-[14px] bg-paper px-1 text-center text-[11px] font-semibold leading-tight">
-                    <Flag size={18} aria-hidden="true" />
-                    {t('report.extraButton')}
-                </button>
-                <button type="button" onClick={onSos} className="flex h-16 flex-col items-center justify-center gap-1 rounded-[14px] bg-signal text-xs font-semibold text-white">
-                    <TriangleAlert size={18} aria-hidden="true" />
-                    {t('ride.sos')}
-                </button>
-            </div>
-
             {onCancel && ['requested', 'accepted'].includes(ride?.status || 'requested') ? <CancelRideButton onConfirm={onCancel} /> : null}
+
+            <SheetFooter>
+                <div className={`grid gap-2 ${captain?.phone ? 'grid-cols-4' : 'grid-cols-3'}`}>
+                    {captain?.phone ? (
+                        <a href={telLink(captain.phone)} className="flex h-16 flex-col items-center justify-center gap-1 rounded-[14px] bg-ink text-xs font-semibold text-white">
+                            <Phone size={18} className="text-volt" aria-hidden="true" />
+                            {t('ride.call')}
+                        </a>
+                    ) : null}
+                    <button type="button" onClick={onShare} className="flex h-16 flex-col items-center justify-center gap-1 rounded-[14px] bg-paper text-xs font-semibold">
+                        <Share2 size={18} aria-hidden="true" />
+                        {t('ride.share')}
+                    </button>
+                    <button type="button" onClick={onReport} className="flex h-16 flex-col items-center justify-center gap-1 rounded-[14px] bg-paper px-1 text-center text-[11px] font-semibold leading-tight">
+                        <Flag size={18} aria-hidden="true" />
+                        {t('report.extraButton')}
+                    </button>
+                    <button type="button" onClick={onSos} className="flex h-16 flex-col items-center justify-center gap-1 rounded-[14px] bg-signal text-xs font-semibold text-white">
+                        <TriangleAlert size={18} aria-hidden="true" />
+                        {t('ride.sos')}
+                    </button>
+                </div>
+            </SheetFooter>
         </div>
     );
 };

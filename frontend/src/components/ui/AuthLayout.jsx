@@ -1,13 +1,15 @@
 import { Link } from 'react-router-dom';
 import { LanguageToggle, Logo } from './Brand';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 // Shared shell for the four login / sign-up screens.
 export default function AuthLayout({ title, subtitle, badge, children, footerLink }) {
+    const { t } = useLanguage();
     return (
         <div className="flex min-h-full flex-col bg-paper">
             <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-6 pb-8 pt-8">
                 <div className="flex items-center justify-between">
-                    <Link to="/" aria-label="SwiftRide home">
+                    <Link to="/" aria-label={t('common.goHome')} className="flex min-h-11 items-center">
                         <Logo />
                     </Link>
                     <LanguageToggle />

@@ -3,6 +3,7 @@ import { ChevronLeft, Wallet } from 'lucide-react';
 import VehicleArt from './ui/VehicleArt';
 import RouteSummary from './RouteSummary';
 import { useLanguage } from '../i18n/LanguageContext';
+import SheetFooter from './ui/SheetFooter';
 import { formatFare, vehicleMeta } from '../lib/config';
 
 const ConfirmRide = ({
@@ -40,7 +41,7 @@ const ConfirmRide = ({
                         setConfirmRidePanel(false);
                         setVehiclePanel(true);
                     }}
-                    aria-label="Back"
+                    aria-label={t('common.back')}
                     className="absolute left-0 flex h-11 w-11 items-center justify-center rounded-full bg-paper"
                 >
                     <ChevronLeft size={22} aria-hidden="true" />
@@ -67,9 +68,11 @@ const ConfirmRide = ({
                 {t('ride.payCash')}
             </div>
 
-            <button type="button" onClick={handleConfirm} disabled={isBooking} className="btn-primary">
-                {isBooking ? t('loading') : t('ride.confirm')}
-            </button>
+            <SheetFooter>
+                <button type="button" onClick={handleConfirm} disabled={isBooking} className="btn-primary">
+                    {isBooking ? t('loading') : t('ride.confirm')}
+                </button>
+            </SheetFooter>
         </div>
     );
 };

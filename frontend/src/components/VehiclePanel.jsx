@@ -3,6 +3,7 @@ import { ArrowRight, ChevronLeft, MapPin } from 'lucide-react';
 import VehicleArt from './ui/VehicleArt';
 import FareSplit from './ui/FareSplit';
 import WomanIcon from './ui/WomanIcon';
+import SheetFooter from './ui/SheetFooter';
 import { useLanguage } from '../i18n/LanguageContext';
 import { VEHICLES, formatDistance, formatFare } from '../lib/config';
 
@@ -11,6 +12,8 @@ const VehiclePanel = ({
     setConfirmRidePanel,
     fare,
     distanceTime,
+    fareFailed = false,
+    onRetryFare,
     selectedVehicle,
     setSelectedVehicle,
     nearby,
@@ -22,7 +25,10 @@ const VehiclePanel = ({
     const { t } = useLanguage();
     const tripLine = distanceTime?.duration
         ? `${distanceTime.distance ? `${distanceTime.distance} · ` : ''}${distanceTime.duration}`
-        : t('ride.enterBoth');
+        : fareFailed
+          ? t('fare.failed')
+          : t('fare.loading');
+    const loading = !fare && !fareFailed;
     const selected = VEHICLES.find((vehicle) => vehicle.key === selectedVehicle) || VEHICLES[1];
     const selectedFare = fare?.[selected.key];
     const noWomenForSelected = womenMode && nearby && nearby.women?.[selected.key] == null;
@@ -57,7 +63,7 @@ const VehiclePanel = ({
                 <button
                     type="button"
                     onClick={() => (onBack ? onBack() : setVehiclePanel(false))}
-                    aria-label="Back"
+                    aria-label={t('common.back')}
                     className="absolute left-0 flex h-11 w-11 items-center justify-center rounded-full bg-paper"
                 >
                     <ChevronLeft size={22} aria-hidden="true" />
@@ -67,7 +73,14 @@ const VehiclePanel = ({
 
             <div>
                 <h2 className="font-display text-[22px] font-semibold tracking-tight">{t('ride.chooseTitle')}</h2>
-                <p className="text-sm text-muted">{tripLine}</p>
+                <p className={`text-sm ${fareFailed ? 'font-medium text-signal' : 'text-muted'}`} role={fareFailed ? 'alert' : 'status'}>
+                    {tripLine}
+                </p>
+                {fareFailed && onRetryFare ? (
+                    <button type="button" onClick={onRetryFare} className="mt-2 h-11 rounded-full bg-paper px-5 text-sm font-semibold">
+                        {t('fare.retry')}
+                    </button>
+                ) : null}
             </div>
 
             <div role="radiogroup" aria-label={t('ride.chooseTitle')} className="flex flex-col gap-2">
@@ -90,7 +103,11 @@ const VehiclePanel = ({
                                 <span className="text-xs text-muted">{t(vehicle.noteKey)}</span>
                                 {distanceLine(vehicle.key)}
                             </span>
-                            <span className="font-display text-xl font-semibold">{formatFare(fare?.[vehicle.key])}</span>
+                            {loading ? (
+                                <span className="h-6 w-14 shrink-0 animate-pulse rounded-md bg-paper" aria-hidden="true" />
+                            ) : (
+                                <span className="font-display text-xl font-semibold">{formatFare(fare?.[vehicle.key])}</span>
+                            )}
                         </button>
                     );
                 })}
@@ -128,20 +145,22 @@ const VehiclePanel = ({
 
             <FareSplit fare={selectedFare} breakdown={fare?.breakdown?.[selected.key]} />
 
-            <button
-                type="button"
-                disabled={!selectedFare && selectedFare !== 0}
-                onClick={() => {
-                    setVehiclePanel(false);
-                    setConfirmRidePanel(true);
-                }}
-                className="btn-primary justify-between pl-5 pr-2"
-            >
-                {t('ride.book', { vehicle: t(selected.nameKey), fare: formatFare(selectedFare) })}
-                <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-volt text-ink" aria-hidden="true">
-                    <ArrowRight size={20} />
-                </span>
-            </button>
+            <SheetFooter>
+                <button
+                    type="button"
+                    disabled={!selectedFare && selectedFare !== 0}
+                    onClick={() => {
+                        setVehiclePanel(false);
+                        setConfirmRidePanel(true);
+                    }}
+                    className="btn-primary justify-between pl-5 pr-2"
+                >
+                    {t('ride.book', { vehicle: t(selected.nameKey), fare: formatFare(selectedFare) })}
+                    <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-volt text-ink" aria-hidden="true">
+                        <ArrowRight size={20} />
+                    </span>
+                </button>
+            </SheetFooter>
         </div>
     );
 };

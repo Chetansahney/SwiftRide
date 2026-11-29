@@ -174,10 +174,11 @@ export function MapRoute({ coordinates, theme = 'day', bottomInset = 80, refit =
             fittedRef.current = true;
             followingRouteRef.current = true;
             const bounds = line.reduce((box, point) => box.extend(point), new maplibregl.LngLatBounds(line[0], line[0]));
-            // Clear of the header (~85 px) and whatever covers the bottom, always
-            // leaving at least 110 px of map for the route.
+            // Clear of the header buttons (they end ~72 px down) plus a pin's
+            // height (44 px), and of whatever covers the bottom, always leaving
+            // at least 110 px of map for the route.
             const height = map.getContainer().clientHeight;
-            const top = Math.min(90, Math.round(height * 0.14));
+            const top = Math.min(124, Math.round(height * 0.2));
             const wanted = typeof bottomInset === 'function' ? bottomInset() : bottomInset;
             const bottom = Math.max(40, Math.min(height - top - 110, wanted));
             // Framing the view must never break the app (e.g. a tiny or hidden map).
