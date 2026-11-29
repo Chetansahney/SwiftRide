@@ -52,7 +52,7 @@ const FinishRide = ({ ride, onClose }) => {
 
     return (
         <div className="flex flex-col gap-4">
-            <button type="button" onClick={onClose} aria-label="Minimise" className="mx-auto flex h-6 w-16 items-center justify-center">
+            <button type="button" onClick={onClose} aria-label={t('common.minimise')} className="mx-auto -mt-1 flex h-10 w-20 items-center justify-center">
                 <span className="mx-auto h-1 w-10 rounded-full bg-night-line" aria-hidden="true" />
             </button>
 

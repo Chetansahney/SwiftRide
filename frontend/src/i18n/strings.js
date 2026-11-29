@@ -1,6 +1,13 @@
 // UI strings in English, Hindi and Bengali.
 // Hindi and Bengali are first drafts — have a native speaker review them before launch.
 const en = {
+    "fare.loading": "Getting prices…",
+    "fare.failed": "Couldn't get prices for this trip. Check the places and try again.",
+    "fare.retry": "Try again",
+    "common.back": "Back",
+    "common.close": "Close",
+    "common.minimise": "Minimise",
+    "common.goHome": "Go to the home screen",
     "auth.phone": "Mobile number",
     "auth.phoneHintRider": "Your captain can call you at pickup. Shown only during your ride.",
     "auth.phoneHintCaptain": "Riders can call you at pickup. Our team will call to see your papers.",
@@ -433,6 +440,13 @@ const en = {
 };
 
 const hi = {
+    "fare.loading": "किराया निकाल रहे हैं…",
+    "fare.failed": "इस ट्रिप का किराया नहीं मिल सका। जगहें जाँचें और फिर कोशिश करें।",
+    "fare.retry": "फिर कोशिश करें",
+    "common.back": "वापस",
+    "common.close": "बंद करें",
+    "common.minimise": "छोटा करें",
+    "common.goHome": "होम स्क्रीन पर जाएँ",
     "auth.phone": "मोबाइल नंबर",
     "auth.phoneHintRider": "पिकअप पर कैप्टन आपको कॉल कर सकेंगे। नंबर सिर्फ़ आपकी राइड के दौरान दिखता है।",
     "auth.phoneHintCaptain": "पिकअप पर यात्री आपको कॉल कर सकेंगे। हमारी टीम आपके कागज़ देखने के लिए कॉल करेगी।",
@@ -865,6 +879,13 @@ const hi = {
 };
 
 const bn = {
+    "fare.loading": "ভাড়া দেখা হচ্ছে…",
+    "fare.failed": "এই ট্রিপের ভাড়া পাওয়া যায়নি। জায়গাগুলো দেখে আবার চেষ্টা করুন।",
+    "fare.retry": "আবার চেষ্টা করুন",
+    "common.back": "ফিরে যান",
+    "common.close": "বন্ধ করুন",
+    "common.minimise": "ছোট করুন",
+    "common.goHome": "হোম স্ক্রিনে যান",
     "auth.phone": "মোবাইল নম্বর",
     "auth.phoneHintRider": "পিকআপে ক্যাপ্টেন আপনাকে ফোন করতে পারবেন। নম্বর শুধু আপনার রাইডের সময় দেখা যায়।",
     "auth.phoneHintCaptain": "পিকআপে যাত্রীরা আপনাকে ফোন করতে পারবেন। আমাদের দল আপনার কাগজপত্র দেখতে ফোন করবে।",

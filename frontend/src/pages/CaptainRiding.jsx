@@ -65,7 +65,7 @@ const CaptainRiding = () => {
                 </button>
                 <Link
                     to="/captainhome"
-                    aria-label="Captain home"
+                    aria-label={t('common.goHome')}
                     className="absolute right-5 top-6 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-night-card text-white shadow-float"
                 >
                     <Navigation size={20} aria-hidden="true" />
@@ -90,6 +90,7 @@ const CaptainRiding = () => {
             <div
                 className={`fixed inset-x-0 bottom-0 z-30 mx-auto max-w-xl rounded-t-sheet border-t border-night-line bg-night px-5 pb-8 pt-3 transition-transform duration-500 ease-in-out ${finishRidePanel ? 'translate-y-0' : 'pointer-events-none translate-y-full border-transparent'}`}
                 aria-hidden={!finishRidePanel}
+                inert={!finishRidePanel}
             >
                 <FinishRide ride={ride} onClose={() => setFinishRidePanel(false)} />
             </div>

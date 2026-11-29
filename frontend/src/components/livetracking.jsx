@@ -125,7 +125,7 @@ const LiveTracking = ({ pickup, destination, showRoute = false, vehicleType, rid
             {captainAssigned && (arrived || eta) ? (
                 // Sits just above the sheet (like Uber), clear of the route and vehicle.
                 <div
-                    className={`pointer-events-none fixed left-1/2 z-40 -translate-x-1/2 rounded-full px-4 py-2 text-sm font-semibold shadow-float ${arrived ? 'bg-volt text-ink' : 'bg-ink text-white'}`}
+                    className={`pointer-events-none fixed left-1/2 z-40 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full px-4 py-2 text-center text-sm font-semibold shadow-float ${arrived ? 'bg-volt text-ink' : 'bg-ink text-white'}`}
                     style={{ bottom: sheetInset() + 4 }}
                     role="status"
                 >

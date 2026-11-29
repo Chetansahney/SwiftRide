@@ -115,6 +115,7 @@ const Riding = () => {
         try {
             await axios.post(`${API}/rides/complete-payment`, { rideId: ride._id, tip: tip || undefined }, riderAuth());
             localStorage.removeItem('activeRide');
+            localStorage.removeItem('ridePin');
             // Ask for a rating before going home (skippable).
             setRating(true);
         } catch (error) {
@@ -139,7 +140,7 @@ const Riding = () => {
                     </button>
                     <Link
                         to="/home"
-                        aria-label="Home"
+                        aria-label={t('common.goHome')}
                         className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-ink shadow-float"
                     >
                         <House size={20} aria-hidden="true" />

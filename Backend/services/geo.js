@@ -41,9 +41,9 @@ function createCache(maxEntries, ttlMs) {
             }
             return hit.value;
         },
-        set(key, value) {
+        set(key, value, ttl = ttlMs) {
             if (map.size >= maxEntries) map.delete(map.keys().next().value);
-            map.set(key, { value, expires: Date.now() + ttlMs });
+            map.set(key, { value, expires: Date.now() + ttl });
         },
     };
 }
@@ -59,7 +59,24 @@ function createThrottle(intervalMs) {
     };
 }
 
+// Identical lookups that arrive together share one request. Choosing pickup
+// and drop asks for the fare, the distance line and the map's route line at
+// the same moment; three copies of the same route sent to the free router at
+// once made it slow enough that the fare often timed out.
+function singleFlight() {
+    const pending = new Map();
+    return (key, task) => {
+        if (pending.has(key)) return pending.get(key);
+        const promise = (async () => task())().finally(() => pending.delete(key));
+        pending.set(key, promise);
+        return promise;
+    };
+}
+
 const DAY = 24 * 60 * 60 * 1000;
+// A fallback (router or snapping unavailable) is kept just long enough for the
+// rider to book at the price they were shown, then the real road is tried again.
+const FALLBACK_TTL_MS = 10 * 60 * 1000;
 const placeCache = createCache(5000, 7 * DAY); // text → { lat, lng, label }
 const suggestCache = createCache(3000, DAY);
 const reverseCache = createCache(5000, DAY);
@@ -67,6 +84,10 @@ const routeCache = createCache(3000, 6 * 60 * 60 * 1000);
 const transitCache = createCache(2000, 7 * DAY);
 const photonThrottle = createThrottle(120);
 const osrmThrottle = createThrottle(150);
+const suggestFlight = singleFlight();
+const reverseFlight = singleFlight();
+const snapFlight = singleFlight();
+const routeFlight = singleFlight();
 
 // Minutes as shown everywhere (offer card, rider chip, captain banner):
 // nearest minute, never below 1.
@@ -113,6 +134,10 @@ async function suggest(input, near) {
     const key = `${normalise(text)}|${bias}`;
     const cached = suggestCache.get(key);
     if (cached) return cached;
+    return suggestFlight(key, () => searchPlaces(text, near, key));
+}
+
+async function searchPlaces(text, near, key) {
     const search = async (q, extra = {}) => {
         await photonThrottle();
         const params = { q, limit: 6, lang: 'en', bbox: INDIA_BBOX, ...extra };
@@ -160,13 +185,15 @@ async function reverse(lat, lng) {
     const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
     const cached = reverseCache.get(key);
     if (cached !== undefined) return cached;
-    await photonThrottle();
-    const { data } = await http.get(`${PHOTON_URL}/reverse`, { params: { lat, lon: lng, limit: 1, lang: 'en' } });
-    const feature = data?.features?.[0];
-    const label = feature ? labelOf(feature.properties) : null;
-    if (label) rememberPlace(label, lat, lng);
-    reverseCache.set(key, label);
-    return label;
+    return reverseFlight(key, async () => {
+        await photonThrottle();
+        const { data } = await http.get(`${PHOTON_URL}/reverse`, { params: { lat, lon: lng, limit: 1, lang: 'en' } });
+        const feature = data?.features?.[0];
+        const label = feature ? labelOf(feature.properties) : null;
+        if (label) rememberPlace(label, lat, lng);
+        reverseCache.set(key, label);
+        return label;
+    });
 }
 
 // ---------- routes ----------
@@ -226,7 +253,12 @@ async function snapCandidates(point) {
     const key = pointKey(point);
     const cached = snapCache.get(key);
     if (cached) return cached;
+    return snapFlight(key, () => findSnapPoints(point, key));
+}
+
+async function findSnapPoints(point, key) {
     let points = [point];
+    let snapped = false;
     try {
         const { data } = await osrmGet(`${OSRM_URL}/nearest/v1/driving/${point.lng},${point.lat}`, { params: { number: 5 } });
         const seen = new Set();
@@ -242,10 +274,11 @@ async function snapCandidates(point) {
             })
             .slice(0, 3);
         if (near.length) points = near;
+        snapped = true;
     } catch (error) {
         quietWarn('[geo] snapping unavailable:', error.message);
     }
-    snapCache.set(key, points);
+    snapCache.set(key, points, snapped ? undefined : FALLBACK_TTL_MS);
     return points;
 }
 
@@ -315,6 +348,10 @@ async function route(from, to, { prefer = 'shortest' } = {}) {
     const key = `${pointKey(from)}>${pointKey(to)}:${prefer}`;
     const cached = routeCache.get(key);
     if (cached) return cached;
+    return routeFlight(key, () => findRoute(from, to, prefer, key));
+}
+
+async function findRoute(from, to, prefer, key) {
     let result;
     try {
         const [starts, ends] = await Promise.all([snapCandidates(from), snapCandidates(to)]);
@@ -350,7 +387,7 @@ async function route(from, to, { prefer = 'shortest' } = {}) {
         quietWarn('[geo] routing unavailable, using an estimate:', error.message);
         result = estimatedRoute(from, to);
     }
-    routeCache.set(key, result);
+    routeCache.set(key, result, result.estimated ? FALLBACK_TTL_MS : undefined);
     return result;
 }
 

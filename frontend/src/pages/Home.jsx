@@ -25,13 +25,32 @@ import socket, { joinAs } from '../socket';
 const API = import.meta.env.VITE_BASE_URL;
 const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('userToken')}` });
 
+// The ride PIN is shown only once, when the ride is booked (the server keeps
+// just a hash of it), so this phone keeps it until the ride starts or ends.
+// Without it, a reload would leave the rider unable to start the ride.
+const PIN_KEY = 'ridePin';
+function readRidePin(rideId) {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PIN_KEY) || 'null');
+        return saved && saved.rideId === rideId ? saved.otp : null;
+    } catch {
+        return null;
+    }
+}
+const forgetRide = () => {
+    localStorage.removeItem('activeRide');
+    localStorage.removeItem(PIN_KEY);
+};
+
 // Bottom sheet that slides up over the map.
 // `compact` sheets leave the top ~40% of the screen for the map (route, vehicles).
+// Closed sheets are `inert`: nothing in them can be reached with Tab or a screen reader.
 function Sheet({ open, children, className = '', compact = false }) {
     return (
         <div
             className={`sheet fixed inset-x-0 bottom-0 z-30 mx-auto ${compact ? 'max-h-[60%]' : 'max-h-[92%]'} max-w-xl overflow-y-auto px-5 pb-7 pt-3 transition-transform duration-500 ease-in-out ${open ? 'translate-y-0' : 'pointer-events-none translate-y-full shadow-none'} ${className}`}
             aria-hidden={!open}
+            inert={!open}
         >
             {children}
         </div>
@@ -64,9 +83,9 @@ const Home = () => {
     const [confirmRidePanel, setConfirmRidePanel] = useState(false);
     const [lookingForDriverPanel, setLookingForDriverPanel] = useState(false);
     const [waitingForDriver, setWaitingForDriver] = useState(false);
-    const [fare, setFare] = useState(null);
-    const [distanceTime, setDistanceTime] = useState(null);
-    const [nearby, setNearby] = useState(null);
+    // Prices and nearby-driver distances, each tagged with the trip they belong to.
+    const [quote, setQuote] = useState(null);
+    const [nearbyQuote, setNearbyQuote] = useState(null);
     const [selectedVehicle, setSelectedVehicle] = useState('auto');
     const [createdRide, setCreatedRide] = useState(null);
     const [confirmedRide, setConfirmedRide] = useState(null);
@@ -306,7 +325,7 @@ const Home = () => {
             setCreatedRide(null);
             setSearch(null);
             setNoWomenPrompt(false);
-            localStorage.removeItem('activeRide');
+            forgetRide();
             setNotice('ride.noCaptain');
         };
         socket.on('ride-confirmed', handleRideConfirmed);
@@ -323,6 +342,46 @@ const Home = () => {
             socket.off('dispatch-no-women', handleNoWomen);
             socket.off('ride-expired', handleExpired);
         };
+    }, []);
+
+    // After a reload (phones often reload background tabs), pick the ride back
+    // up from the server: still searching, captain on the way, or already riding.
+    useEffect(() => {
+        if (!localStorage.getItem('userToken')) return undefined;
+        let cancelled = false;
+        axios
+            .get(`${API}/rides/active`, { headers: authHeaders() })
+            .then(({ data }) => {
+                const active = data?.ride;
+                if (cancelled) return;
+                if (!active) {
+                    forgetRide();
+                    return;
+                }
+                localStorage.setItem('activeRide', JSON.stringify(active));
+                if (active.status === 'ongoing') {
+                    navigate('/start-ride');
+                    return;
+                }
+                setRide(active);
+                setRideOtp(readRidePin(active._id));
+                setPickupMode('custom');
+                setCustomPickup(active.origin || '');
+                setDestination(active.destination || '');
+                if (active.vehicleType) setSelectedVehicle(active.vehicleType === 'bike' ? 'moto' : active.vehicleType);
+                if (active.status === 'accepted') {
+                    setConfirmedRide(active);
+                    setWaitingForDriver(true);
+                } else {
+                    setCreatedRide(active);
+                    setLookingForDriverPanel(true);
+                }
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
@@ -361,52 +420,49 @@ const Home = () => {
         fetchRideDetails(ride._id);
     }, [waitingForDriver, ride]);
 
+    // Prices are fetched once the trip is chosen (vehicle panel open), not on
+    // every pause while typing: half-typed places cost lookups on the free map
+    // servers. Each answer remembers the trip it's for, so a panel never shows
+    // the previous trip's prices while new ones load.
+    const tripKey = pickup.trim() && destination.trim() ? `${pickup.trim()}\n${destination.trim()}` : null;
+    const quoting = vehiclePanel || confirmRidePanel;
+    const tripQuote = quote && quote.key === tripKey ? quote : null;
+    const fare = tripQuote?.fare || null;
+    const distanceTime = tripQuote?.distanceTime || null;
+    const fareFailed = Boolean(tripQuote?.failed);
+    const nearby = nearbyQuote && nearbyQuote.key === pickup.trim() ? nearbyQuote.data : null;
+    const hasQuote = Boolean(tripQuote);
+
     useEffect(() => {
-        if (!pickup.trim() || !destination.trim()) {
-            setFare(null);
-            setDistanceTime(null);
-            setNearby(null);
-            return;
-        }
+        if (!quoting || !tripKey || hasQuote) return undefined;
         const controller = new AbortController();
         const headers = authHeaders();
-        const fetchFareAndTime = async () => {
-            // Distance to the nearest driver of each type; optional, so a failure
-            // just hides the "200 m from pickup" line.
-            axios
-                .get(`${API}/rides/nearby`, { params: { origin: pickup, ...nearParams() }, headers, signal: controller.signal })
-                .then((response) => setNearby(response.data))
-                .catch((error) => {
-                    if (error.code !== 'ERR_CANCELED') setNearby(null);
-                });
-            try {
-                const [fareResponse, distanceResponse] = await Promise.all([
-                    axios.get(`${API}/rides/calculate-fare`, {
-                        params: { origin: pickup, destination, ...nearParams() },
-                        headers,
-                        signal: controller.signal,
-                    }),
-                    axios.get(`${API}/maps/get-distance-time`, {
-                        params: { origin: pickup, destination, ...nearParams() },
-                        headers,
-                        signal: controller.signal,
-                    }),
-                ]);
-                setFare(fareResponse.data);
-                setDistanceTime(distanceResponse.data);
-            } catch (error) {
+        const pickupKey = pickup.trim();
+        // Distance to the nearest driver of each type; optional, so a failure
+        // just hides the "200 m from pickup" line.
+        axios
+            .get(`${API}/rides/nearby`, { params: { origin: pickup, ...nearParams() }, headers, signal: controller.signal })
+            .then((response) => setNearbyQuote({ key: pickupKey, data: response.data }))
+            .catch(() => {});
+        const params = { origin: pickup, destination, ...nearParams() };
+        axios
+            .get(`${API}/rides/calculate-fare`, { params, headers, signal: controller.signal })
+            .then(async (response) => {
+                // The fare answer includes the trip's distance and time; servers
+                // from before that change need the separate request.
+                const distance =
+                    response.data?.distanceTime ||
+                    (await axios.get(`${API}/maps/get-distance-time`, { params, headers, signal: controller.signal })).data;
+                setQuote({ key: tripKey, fare: response.data, distanceTime: distance });
+            })
+            .catch((error) => {
                 if (error.code === 'ERR_CANCELED') return;
                 console.error('Error fetching fare or distance:', error);
-                setFare(null);
-                setDistanceTime(null);
-            }
-        };
-        const timer = setTimeout(fetchFareAndTime, 300);
-        return () => {
-            clearTimeout(timer);
-            controller.abort();
-        };
-    }, [pickup, destination]);
+                setQuote({ key: tripKey, failed: true });
+            });
+        return () => controller.abort();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [quoting, tripKey, hasQuote]);
 
     async function createRide(vehicleType) {
         try {
@@ -425,6 +481,9 @@ const Home = () => {
             );
             setCreatedRide(response.data.ride || null);
             setRideOtp(response.data.otp || null);
+            if (response.data.ride?._id && response.data.otp) {
+                localStorage.setItem(PIN_KEY, JSON.stringify({ rideId: response.data.ride._id, otp: response.data.otp }));
+            }
             setRide(response.data.ride || null);
             setRecentPlaces(addRecentPlace(destination));
             localStorage.setItem('activeRide', JSON.stringify(response.data.ride || null));
@@ -461,7 +520,7 @@ const Home = () => {
         setCreatedRide(null);
         setConfirmedRide(null);
         setRideOtp(null);
-        localStorage.removeItem('activeRide');
+        forgetRide();
         setNotice('ride.cancelled');
     }
 
@@ -613,7 +672,7 @@ const Home = () => {
                             <button
                                 type="button"
                                 onClick={closeSearch}
-                                aria-label="Close"
+                                aria-label={t('common.close')}
                                 className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-full bg-paper"
                             >
                                 <ChevronDown size={22} aria-hidden="true" />
@@ -818,6 +877,8 @@ const Home = () => {
                     setConfirmRidePanel={setConfirmRidePanel}
                     fare={fare}
                     distanceTime={distanceTime}
+                    fareFailed={fareFailed}
+                    onRetryFare={() => setQuote(null)}
                     selectedVehicle={selectedVehicle}
                     setSelectedVehicle={setSelectedVehicle}
                     nearby={nearby}
@@ -852,6 +913,7 @@ const Home = () => {
                     pickup={pickupLabel}
                     destination={destination}
                     fare={fare}
+                    bookedFare={(ride || createdRide)?.fare}
                     distanceTime={distanceTime}
                     selectedVehicle={selectedVehicle}
                     onCancel={cancelRide}

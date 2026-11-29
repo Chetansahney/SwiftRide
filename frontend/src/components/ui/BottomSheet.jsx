@@ -1,9 +1,12 @@
 import { X } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 // Modal sheet that slides up over everything with a dimmed backdrop.
+// Closed, it's `inert`: nothing in it can be reached with Tab or a screen reader.
 export default function BottomSheet({ open, onClose, title, children, dark = false, dismissable = true, labelledBy }) {
+    const { t } = useLanguage();
     return (
-        <div className={`fixed inset-0 z-50 ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
+        <div className={`fixed inset-0 z-50 ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open} inert={!open}>
             <div
                 className={`absolute inset-0 bg-ink/50 transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}
                 onClick={dismissable ? onClose : undefined}
@@ -23,7 +26,7 @@ export default function BottomSheet({ open, onClose, title, children, dark = fal
                             <button
                                 type="button"
                                 onClick={onClose}
-                                aria-label="Close"
+                                aria-label={t('common.close')}
                                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${dark ? 'bg-night-card' : 'bg-paper'}`}
                             >
                                 <X size={20} aria-hidden="true" />

@@ -16,6 +16,7 @@ function DarkSheet({ open, children }) {
         <div
             className={`fixed inset-x-0 bottom-0 z-30 mx-auto max-h-[92%] max-w-xl overflow-y-auto rounded-t-sheet border-t border-night-line bg-night px-5 pb-8 pt-5 text-white transition-transform duration-500 ease-in-out ${open ? 'translate-y-0' : 'pointer-events-none translate-y-full border-transparent'}`}
             aria-hidden={!open}
+            inert={!open}
         >
             {children}
         </div>

@@ -98,20 +98,23 @@ async function geocodePoint(address, near) {
 }
 
 // Fare per vehicle type plus the breakdown the rider sees. Returns
-// { moto, auto, car, breakdown: { moto: { ride, returnFee, nightFee }, ... }, returnFeeReason, isNight }.
+// { moto, auto, car, breakdown: { moto: { ride, returnFee, nightFee }, ... }, returnFeeReason, isNight,
+//   distanceTime: { distance, duration, distanceM, durationS, estimated } }.
 async function calculateFare(origin, destination, { at = new Date(), dropPoint, near } = {}) {
     if (!origin || !destination) {
         throw new Error("Origin and destination are required to calculate fare.");
     }
-    const distTime = await mapsService.getDistanceTime(origin, destination, near);
+    // The road route and the "few captains near the drop?" check run side by side.
+    const [distTime, lowDemand] = await Promise.all([
+        mapsService.getDistanceTime(origin, destination, near),
+        (async () => dropIsLowDemand(dropPoint !== undefined ? dropPoint : await geocodePoint(destination, near)))().catch(() => false),
+    ]);
     if (!distTime || !distTime.distance || !distTime.duration) {
         throw new Error("Distance and duration are required to calculate fare.");
     }
 
     const distanceKm = Number.isFinite(distTime.distanceM) ? distTime.distanceM / 1000 : parseDistanceKm(distTime.distance);
     const durationMin = Number.isFinite(distTime.durationS) ? Math.max(1, distTime.durationS / 60) : parseDurationMin(distTime.duration);
-    const drop = dropPoint !== undefined ? dropPoint : await geocodePoint(destination, near);
-    const lowDemand = await dropIsLowDemand(drop).catch(() => false);
     const longTrip = distanceKm >= RETURN_FEE.longTripKm;
     const returnFeeApplies = lowDemand || longTrip;
     const night = isNightInIndia(at);
@@ -128,6 +131,14 @@ async function calculateFare(origin, destination, { at = new Date(), dropPoint, 
     }
     result.returnFeeReason = returnFeeApplies ? (lowDemand ? 'low_demand' : 'long_trip') : null;
     result.isNight = night;
+    // The trip's distance and time come along, so the app needs one request, not two.
+    result.distanceTime = {
+        distance: distTime.distance,
+        duration: distTime.duration,
+        distanceM: distTime.distanceM,
+        durationS: distTime.durationS,
+        estimated: Boolean(distTime.estimated),
+    };
     return result;
 }
 

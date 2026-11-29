@@ -149,7 +149,7 @@ const Account = () => {
                 <div className="flex items-center gap-3">
                     <Link
                         to="/home"
-                        aria-label="Back"
+                        aria-label={t('common.back')}
                         className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-ink shadow-float"
                     >
                         <ChevronLeft size={22} aria-hidden="true" />

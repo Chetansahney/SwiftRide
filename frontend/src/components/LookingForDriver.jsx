@@ -5,18 +5,19 @@ import CancelRideButton from './CancelRideButton';
 import { useLanguage } from '../i18n/LanguageContext';
 import { formatFare, vehicleMeta } from '../lib/config';
 
-const LookingForDriver = ({ setLookingForDriverPanel, pickup, destination, fare, selectedVehicle, onCancel, search, noWomenPrompt, onAllowAny, onKeepWaiting }) => {
+const LookingForDriver = ({ setLookingForDriverPanel, pickup, destination, fare, bookedFare, selectedVehicle, onCancel, search, noWomenPrompt, onAllowAny, onKeepWaiting }) => {
     const { t } = useLanguage();
     const vehicle = vehicleMeta(selectedVehicle);
-    const rideFare = fare?.[selectedVehicle];
+    // The fare the ride was booked at; the quote is only a fallback.
+    const rideFare = bookedFare ?? fare?.[selectedVehicle];
 
     return (
         <div className="flex flex-col gap-4">
             <button
                 type="button"
                 onClick={() => setLookingForDriverPanel(false)}
-                aria-label="Minimise"
-                className="mx-auto flex h-6 w-16 items-center justify-center"
+                aria-label={t('common.minimise')}
+                className="mx-auto -mt-1 flex h-10 w-20 items-center justify-center"
             >
                 <span className="sheet-handle" aria-hidden="true" />
             </button>
